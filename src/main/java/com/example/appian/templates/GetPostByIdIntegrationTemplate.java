@@ -1,7 +1,6 @@
 package com.example.appian.templates;
 
-import static com.example.appian.templates.ExampleConnectedSystemTemplate.API_KEY_KEY;
-import static com.example.appian.templates.ExampleConnectedSystemTemplate.API_URL_KEY;
+import static com.example.appian.templates.JsonPlaceholderConnectedSystemTemplate.BASE_URL_KEY;
 
 import java.io.IOException;
 import java.net.URI;
@@ -22,11 +21,11 @@ import com.appian.connectedsystems.templateframework.sdk.diagnostics.Integration
 import com.appian.connectedsystems.templateframework.sdk.metadata.IntegrationTemplateRequestPolicy;
 import com.appian.connectedsystems.templateframework.sdk.metadata.IntegrationTemplateType;
 
-@TemplateId(name = "ExampleGetDataIntegration")
+@TemplateId(name = "GetPostById")
 @IntegrationTemplateType(IntegrationTemplateRequestPolicy.READ)
-public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate {
+public class GetPostByIdIntegrationTemplate extends SimpleIntegrationTemplate {
 
-    public static final String ENDPOINT_KEY = "endpoint";
+    public static final String POST_ID_KEY = "postId";
 
     @Override
     protected SimpleConfiguration getConfiguration(
@@ -36,10 +35,11 @@ public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate
             ExecutionContext executionContext) {
 
         return integrationConfiguration.setProperties(
-                textProperty(ENDPOINT_KEY)
-                        .label("Endpoint")
-                        .description("Ruta relativa del endpoint a consultar. Ejemplo: /users")
+                integerProperty(POST_ID_KEY)
+                        .label("Post ID")
+                        .description("ID del post a consultar (1-100)")
                         .isRequired(true)
+                        .isExpressionable(true)
                         .build()
         );
     }
@@ -50,12 +50,13 @@ public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate
             SimpleConfiguration connectedSystemConfiguration,
             ExecutionContext executionContext) {
 
-        String apiUrl = connectedSystemConfiguration.getValue(API_URL_KEY);
-        String apiKey = connectedSystemConfiguration.getValue(API_KEY_KEY);
-        String endpoint = integrationConfiguration.getValue(ENDPOINT_KEY);
+        String baseUrl = connectedSystemConfiguration.getValue(BASE_URL_KEY);
+        Integer postId = integrationConfiguration.getValue(POST_ID_KEY);
+
+        String url = baseUrl + "/posts/" + postId;
 
         Map<String, Object> requestDiagnostic = new HashMap<>();
-        requestDiagnostic.put("URL", apiUrl + endpoint);
+        requestDiagnostic.put("URL", url);
         requestDiagnostic.put("Method", "GET");
 
         final long start = System.currentTimeMillis();
@@ -63,20 +64,13 @@ public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate
         try {
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(apiUrl + endpoint))
-                    .header("Authorization", "Bearer " + apiKey)
-                    .header("Content-Type", "application/json")
+                    .uri(URI.create(url))
+                    .header("Accept", "application/json")
                     .GET()
                     .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
             final long executionTime = System.currentTimeMillis() - start;
-
-            Map<String, Object> result = new HashMap<>();
-            result.put("statusCode", response.statusCode());
-            result.put("body", response.body());
-            result.put("headers", response.headers().map());
 
             Map<String, Object> responseDiagnostic = new HashMap<>();
             responseDiagnostic.put("Status Code", response.statusCode());
@@ -87,10 +81,21 @@ public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate
                     .addResponseDiagnostic(responseDiagnostic)
                     .build();
 
-            return IntegrationResponse
-                    .forSuccess(result)
-                    .withDiagnostic(diagnostic)
-                    .build();
+            if (response.statusCode() == 404) {
+                return IntegrationResponse
+                        .forError(IntegrationError.builder()
+                                .title("Post no encontrado")
+                                .message("No existe un post con ID " + postId)
+                                .build())
+                        .withDiagnostic(diagnostic)
+                        .build();
+            }
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("statusCode", response.statusCode());
+            result.put("post", response.body());
+
+            return IntegrationResponse.forSuccess(result).withDiagnostic(diagnostic).build();
 
         } catch (IOException | InterruptedException e) {
             final long executionTime = System.currentTimeMillis() - start;
@@ -100,13 +105,8 @@ public class ExampleGetDataIntegrationTemplate extends SimpleIntegrationTemplate
                     .addRequestDiagnostic(requestDiagnostic)
                     .build();
 
-            IntegrationError error = IntegrationError.builder()
-                    .title("Error en la solicitud HTTP")
-                    .message(e.getMessage())
-                    .build();
-
             return IntegrationResponse
-                    .forError(error)
+                    .forError(IntegrationError.builder().title("Error HTTP").message(e.getMessage()).build())
                     .withDiagnostic(diagnostic)
                     .build();
         }

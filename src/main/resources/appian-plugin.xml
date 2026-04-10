@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<appian-plugin name="Example Connected System Plugin"
-               key="com.example.appian.exampleplugin">
+<appian-plugin name="JSONPlaceholder Connected System"
+               key="com.example.appian.jsonplaceholder">
 
     <plugin-info>
-        <description>Plugin de ejemplo para Appian - Connected System con Integration Template</description>
+        <description>Plugin de Appian para consumir la API publica JSONPlaceholder. Permite listar posts, consultar un post por ID y crear nuevos posts.</description>
         <vendor name="Example Corp" url="https://www.example.com"/>
         <version>1.0.0.0</version>
         <application-version min="26.3"/>
     </plugin-info>
 
-    <connected-system-template key="ExampleConnectedSystem"
-                               name="Example Connected System"
-                               class="com.example.appian.templates.ExampleConnectedSystemTemplate">
+    <connected-system-template key="JsonPlaceholderConnectedSystem"
+                               name="JSONPlaceholder"
+                               class="com.example.appian.templates.JsonPlaceholderConnectedSystemTemplate">
 
-        <integration-template key="ExampleGetDataIntegration"
-                              name="Example - Get Data"
-                              class="com.example.appian.templates.ExampleGetDataIntegrationTemplate"/>
+        <integration-template key="GetPosts"
+                              name="Listar Posts"
+                              class="com.example.appian.templates.GetPostsIntegrationTemplate"/>
 
-        <integration-template key="ExampleSendDataIntegration"
-                              name="Example - Send Data"
-                              class="com.example.appian.templates.ExampleSendDataIntegrationTemplate"/>
+        <integration-template key="GetPostById"
+                              name="Obtener Post por ID"
+                              class="com.example.appian.templates.GetPostByIdIntegrationTemplate"/>
+
+        <integration-template key="CreatePost"
+                              name="Crear Post"
+                              class="com.example.appian.templates.CreatePostIntegrationTemplate"/>
 
     </connected-system-template>
 

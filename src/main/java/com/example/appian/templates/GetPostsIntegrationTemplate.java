@@ -1,7 +1,6 @@
 package com.example.appian.templates;
 
-import static com.example.appian.templates.ExampleConnectedSystemTemplate.API_KEY_KEY;
-import static com.example.appian.templates.ExampleConnectedSystemTemplate.API_URL_KEY;
+import static com.example.appian.templates.JsonPlaceholderConnectedSystemTemplate.BASE_URL_KEY;
 
 import java.io.IOException;
 import java.net.URI;
@@ -22,12 +21,11 @@ import com.appian.connectedsystems.templateframework.sdk.diagnostics.Integration
 import com.appian.connectedsystems.templateframework.sdk.metadata.IntegrationTemplateRequestPolicy;
 import com.appian.connectedsystems.templateframework.sdk.metadata.IntegrationTemplateType;
 
-@TemplateId(name = "ExampleSendDataIntegration")
-@IntegrationTemplateType(IntegrationTemplateRequestPolicy.WRITE)
-public class ExampleSendDataIntegrationTemplate extends SimpleIntegrationTemplate {
+@TemplateId(name = "GetPosts")
+@IntegrationTemplateType(IntegrationTemplateRequestPolicy.READ)
+public class GetPostsIntegrationTemplate extends SimpleIntegrationTemplate {
 
-    public static final String ENDPOINT_KEY = "endpoint";
-    public static final String REQUEST_BODY_KEY = "requestBody";
+    public static final String USER_ID_KEY = "userId";
 
     @Override
     protected SimpleConfiguration getConfiguration(
@@ -37,16 +35,9 @@ public class ExampleSendDataIntegrationTemplate extends SimpleIntegrationTemplat
             ExecutionContext executionContext) {
 
         return integrationConfiguration.setProperties(
-                textProperty(ENDPOINT_KEY)
-                        .label("Endpoint")
-                        .description("Ruta relativa del endpoint al que enviar datos. Ejemplo: /users")
-                        .isRequired(true)
-                        .build(),
-
-                textProperty(REQUEST_BODY_KEY)
-                        .label("Request Body (JSON)")
-                        .description("Cuerpo de la solicitud en formato JSON")
-                        .isRequired(true)
+                integerProperty(USER_ID_KEY)
+                        .label("User ID (opcional)")
+                        .description("Filtra los posts por ID de usuario. Dejar vacío para traer todos los posts.")
                         .isExpressionable(true)
                         .build()
         );
@@ -58,38 +49,31 @@ public class ExampleSendDataIntegrationTemplate extends SimpleIntegrationTemplat
             SimpleConfiguration connectedSystemConfiguration,
             ExecutionContext executionContext) {
 
-        String apiUrl = connectedSystemConfiguration.getValue(API_URL_KEY);
-        String apiKey = connectedSystemConfiguration.getValue(API_KEY_KEY);
-        String endpoint = integrationConfiguration.getValue(ENDPOINT_KEY);
-        String requestBody = integrationConfiguration.getValue(REQUEST_BODY_KEY);
+        String baseUrl = connectedSystemConfiguration.getValue(BASE_URL_KEY);
+        Integer userId = integrationConfiguration.getValue(USER_ID_KEY);
+
+        String url = baseUrl + "/posts" + (userId != null ? "?userId=" + userId : "");
 
         Map<String, Object> requestDiagnostic = new HashMap<>();
-        requestDiagnostic.put("URL", apiUrl + endpoint);
-        requestDiagnostic.put("Method", "POST");
-        requestDiagnostic.put("Body", requestBody);
+        requestDiagnostic.put("URL", url);
+        requestDiagnostic.put("Method", "GET");
 
         final long start = System.currentTimeMillis();
 
         try {
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(apiUrl + endpoint))
-                    .header("Authorization", "Bearer " + apiKey)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .uri(URI.create(url))
+                    .header("Accept", "application/json")
+                    .GET()
                     .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
             final long executionTime = System.currentTimeMillis() - start;
-
-            Map<String, Object> result = new HashMap<>();
-            result.put("statusCode", response.statusCode());
-            result.put("body", response.body());
-            result.put("headers", response.headers().map());
 
             Map<String, Object> responseDiagnostic = new HashMap<>();
             responseDiagnostic.put("Status Code", response.statusCode());
+            responseDiagnostic.put("Body Length (chars)", response.body().length());
 
             IntegrationDesignerDiagnostic diagnostic = IntegrationDesignerDiagnostic.builder()
                     .addExecutionTimeDiagnostic(executionTime)
@@ -97,10 +81,11 @@ public class ExampleSendDataIntegrationTemplate extends SimpleIntegrationTemplat
                     .addResponseDiagnostic(responseDiagnostic)
                     .build();
 
-            return IntegrationResponse
-                    .forSuccess(result)
-                    .withDiagnostic(diagnostic)
-                    .build();
+            Map<String, Object> result = new HashMap<>();
+            result.put("statusCode", response.statusCode());
+            result.put("posts", response.body());
+
+            return IntegrationResponse.forSuccess(result).withDiagnostic(diagnostic).build();
 
         } catch (IOException | InterruptedException e) {
             final long executionTime = System.currentTimeMillis() - start;
@@ -110,13 +95,8 @@ public class ExampleSendDataIntegrationTemplate extends SimpleIntegrationTemplat
                     .addRequestDiagnostic(requestDiagnostic)
                     .build();
 
-            IntegrationError error = IntegrationError.builder()
-                    .title("Error en la solicitud HTTP")
-                    .message(e.getMessage())
-                    .build();
-
             return IntegrationResponse
-                    .forError(error)
+                    .forError(IntegrationError.builder().title("Error HTTP").message(e.getMessage()).build())
                     .withDiagnostic(diagnostic)
                     .build();
         }

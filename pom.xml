@@ -5,12 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.example.appian</groupId>
-    <artifactId>example-connected-system-plugin</artifactId>
+    <artifactId>jsonplaceholder-connected-system-plugin</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Example Appian Connected System Plugin</name>
-    <description>Plugin de ejemplo para Appian 26.3 - Connected System con Integration Template</description>
+    <name>JSONPlaceholder Connected System Plugin</name>
+    <description>Plugin de Appian 26.3 para consumir la API publica JSONPlaceholder - sin autenticacion, ideal para pruebas</description>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
