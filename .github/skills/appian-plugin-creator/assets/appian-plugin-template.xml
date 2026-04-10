@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<appian-plugin name="{{PLUGIN_DISPLAY_NAME}}"
+               key="{{PLUGIN_KEY}}">
+
+    <plugin-info>
+        <description>{{PLUGIN_DESCRIPTION}}</description>
+        <vendor name="{{VENDOR_NAME}}" url="{{VENDOR_URL}}"/>
+        <version>1.0.0.0</version>
+        <application-version min="26.3"/>
+    </plugin-info>
+
+    <!--
+        Connected System Template: defines shared connection configuration.
+        key: unique identifier for this connected system type
+        name: display name shown in Appian Designer
+        class: fully qualified Java class (must extend SimpleConnectedSystemTemplate)
+    -->
+    <connected-system-template key="{{CS_KEY}}"
+                               name="{{CS_DISPLAY_NAME}}"
+                               class="{{PACKAGE}}.templates.{{CS_CLASS_NAME}}">
+
+        <!--
+            Integration Templates: define operations available for this connected system.
+            key: unique identifier within this connected system
+            name: display name shown in Appian Designer
+            class: fully qualified Java class (must extend SimpleIntegrationTemplate)
+        -->
+        <integration-template key="{{INT_KEY_1}}"
+                              name="{{INT_NAME_1}}"
+                              class="{{PACKAGE}}.templates.{{INT_CLASS_1}}"/>
+
+        <!-- Add more integration-template elements as needed -->
+
+    </connected-system-template>
+
+</appian-plugin>
